@@ -95,6 +95,11 @@
     .btn-green { background: var(--green); color: #fff; }
     .error-msg { color: var(--red); font-size: 0.85rem; font-weight: 700; text-align: center; margin-bottom: 10px; min-height: 20px; }
 
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+    .sync-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .sync-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .sync-local { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 6px; text-align: center; }
     .stat-box .num { font-size: 1.15rem; font-weight: 800; color: var(--red); }
@@ -133,7 +138,7 @@
     .soap-sub { font-size: 0.62rem; font-weight: 800; color: #005eb8; letter-spacing: 0.8px; }
     .soap-weight { font-size: 0.6rem; color: #475569; font-weight: 700; text-align: left; margin-top: 2px; }
 
-    .topbar-store { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 700; color: #374151; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+    .topbar-store { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 700; color: #374151; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
     .link-btn { background: none; border: none; color: var(--red); font-weight: 700; font-size: 0.8rem; cursor: pointer; text-decoration: underline; padding: 0; }
     .hidden { display: none !important; }
   </style>
@@ -180,6 +185,8 @@
         <button class="link-btn" id="btnLogout">Cambiar tienda</button>
       </div>
 
+      <div id="syncStatusBar"></div>
+
       <div class="stats-grid">
         <div class="stat-box">
           <div class="num" id="statTickets">0</div>
@@ -216,7 +223,7 @@
       </div>
 
       <button class="btn btn-secondary" id="btnExportCsv" style="margin-top:auto; font-size:0.85rem;">
-        Descargar Bitácora Auditada (.CSV)
+        Descargar Respaldo Local (.CSV)
       </button>
     </div>
 
@@ -243,6 +250,11 @@
   </div>
 
   <script>
+    // =========================================================================
+    // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT:
+    const GOOGLE_SHEETS_WEBHOOK_URL = "PEGA_AQUI_TU_URL_DE_GOOGLE_APPS_SCRIPT";
+    // =========================================================================
+
     const STORES = [
       { id: "C009", name: "SUC TENOSIQUE", block: "Bloque 1 (Alto Volumen)", pin: "4821" },
       { id: "C015", name: "SUC OCOSINGO", block: "Bloque 1 (Alto Volumen)", pin: "7390" },
@@ -339,10 +351,62 @@
       catch (e) { return []; }
     }
 
+    function setRecords(list) {
+      localStorage.setItem("colgate_desafio_records", JSON.stringify(list));
+    }
+
+    function isWebhookConfigured() {
+      return GOOGLE_SHEETS_WEBHOOK_URL && GOOGLE_SHEETS_WEBHOOK_URL.startsWith("https://script.google.com/");
+    }
+
+    function renderSyncStatus() {
+      const bar = document.getElementById("syncStatusBar");
+      if (!isWebhookConfigured()) {
+        bar.innerHTML = `<span class="sync-pill sync-local">💾 Modo Local (Configura URL de Google Sheets)</span>`;
+        return;
+      }
+      const pending = getRecords().filter(r => !r.synced).length;
+      if (pending === 0) {
+        bar.innerHTML = `<span class="sync-pill sync-ok">☁️ Conectado en vivo con Google Sheets</span>`;
+      } else {
+        bar.innerHTML = `<span class="sync-pill sync-pending">⏳ ${pending} ticket(s) pendientes por sincronizar...</span>`;
+      }
+    }
+
+    async function syncPendingRecords() {
+      if (!isWebhookConfigured()) {
+        renderSyncStatus();
+        return;
+      }
+      const all = getRecords();
+      let changed = false;
+
+      for (let i = 0; i < all.length; i++) {
+        if (!all[i].synced) {
+          try {
+            await fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(all[i])
+            });
+            all[i].synced = true;
+            changed = true;
+          } catch (err) {
+            // Si no hay señal en este momento, queda en cola y reintenta luego
+          }
+        }
+      }
+      if (changed) setRecords(all);
+      renderSyncStatus();
+    }
+
     function saveRecord(rec) {
       const all = getRecords();
+      rec.synced = false;
       all.push(rec);
-      localStorage.setItem("colgate_desafio_records", JSON.stringify(all));
+      setRecords(all);
+      syncPendingRecords();
     }
 
     function getStoreAttemptCounter(storeId) {
@@ -375,6 +439,7 @@
       document.getElementById("statTickets").textContent = stats.tickets;
       document.getElementById("statSoaps").textContent = stats.soapsLeft;
       document.getElementById("statFabuloso").textContent = `${stats.majorWins} / ${MAX_FABULOSO_PER_STORE}`;
+      renderSyncStatus();
     }
 
     function showScreen(id) {
@@ -415,6 +480,7 @@
       currentStore = found;
       document.getElementById("pinInput").value = "";
       updateDashboard();
+      syncPendingRecords();
       showScreen("screenTicket");
     });
 
@@ -602,6 +668,8 @@
       a.download = `Bitacora_Colgate_Desafio_${currentStore.id}.csv`;
       a.click();
     });
+
+    window.addEventListener("online", syncPendingRecords);
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
