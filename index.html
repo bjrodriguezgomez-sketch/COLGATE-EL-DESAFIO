@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d71920" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Colgate El Desafío" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Colgate El Desafío — Súper Sánchez</title>
+  <style>
+    :root {
+      --red: #d71920;
+      --red-dark: #990d12;
+      --blue: #005eb8;
+      --gold: #f59e0b;
+      --gold-light: #fef3c7;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #059669;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 460px; background: var(--card); min-height: 100vh; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.12); overflow-x: hidden; }
+    
+    header { background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff; padding: 14px 18px; text-align: center; user-select: none; cursor: pointer; }
+    header h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.6px; font-weight: 900; text-transform: uppercase; }
+    header p { margin: 2px 0 0; font-size: 0.75rem; opacity: 0.9; }
+    .badge-demo { display: inline-block; background: var(--gold); color: #111; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; margin-top: 5px; }
+
+    .hero-cover {
+      position: relative;
+      background: linear-gradient(135deg, #c8102e 0%, #c8102e 48%, #005eb8 52%, #004494 100%);
+      padding: 22px 18px 26px;
+      text-align: center;
+      color: #fff;
+      border-bottom: 4px solid var(--gold);
+      overflow: hidden;
+      user-select: none;
+      cursor: pointer;
+    }
+    .hero-cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 20% 25%, rgba(255,255,255,0.22) 1px, transparent 2px),
+                        radial-gradient(circle at 80% 20%, rgba(253,224,71,0.35) 2px, transparent 3px),
+                        radial-gradient(circle at 75% 75%, rgba(255,255,255,0.2) 1.5px, transparent 2.5px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+    .hero-title { font-size: 2rem; font-weight: 900; line-height: 1.02; margin: 0; text-shadow: 0 3px 10px rgba(0,0,0,0.45); letter-spacing: 0.5px; }
+    .hero-title span { display: block; color: #fde047; font-size: 2.15rem; }
+    .hero-clock {
+      display: inline-block;
+      margin: 12px auto 10px;
+      background: #0f172a;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+      color: #ff2a2a;
+      font-family: "Courier New", monospace;
+      font-size: 2.1rem;
+      font-weight: 900;
+      padding: 6px 20px;
+      border-radius: 12px;
+      letter-spacing: 2px;
+    }
+    .hero-puck {
+      width: 68px;
+      height: 68px;
+      margin: 4px auto 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 65%, #7f1d1d);
+      border: 5px solid #e5e7eb;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    }
+    .hero-sub { font-size: 0.76rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-top: 10px; opacity: 0.95; }
+
+    .screen { display: none; padding: 18px; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+    #screenLogin { padding: 0; }
+    .login-body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    label { display: block; font-size: 0.82rem; font-weight: 700; color: #374151; margin-bottom: 6px; }
+    select, input { width: 100%; padding: 12px 14px; border: 1.5px solid #d1d5db; border-radius: 10px; font-size: 1rem; margin-bottom: 14px; background: #fff; }
+    select:focus, input:focus { outline: none; border-color: var(--red); }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; transition: transform 0.08s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-green { background: var(--green); color: #fff; }
+    .error-msg { color: var(--red); font-size: 0.85rem; font-weight: 700; text-align: center; margin-bottom: 10px; min-height: 20px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 6px; text-align: center; }
+    .stat-box .num { font-size: 1.15rem; font-weight: 800; color: var(--red); }
+    .stat-box .lbl { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+    .box-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .box-opt { border: 2px solid #d1d5db; border-radius: 12px; padding: 12px 8px; text-align: center; cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+    .box-opt.selected { border-color: var(--red); background: #fef2f2; color: var(--red-dark); }
+
+    .target-banner { background: var(--gold-light); border: 2px solid var(--gold); color: #92400e; border-radius: 12px; padding: 12px; text-align: center; font-weight: 900; font-size: 1.05rem; margin-bottom: 14px; }
+    .timer-display { background: #111827; color: #ef4444; font-family: "Courier New", monospace; font-size: 3.6rem; font-weight: 900; text-align: center; padding: 24px 10px; border-radius: 16px; letter-spacing: 3px; margin-bottom: 18px; box-shadow: inset 0 4px 12px rgba(0,0,0,0.6); }
+    .timer-display.win { color: #10b981; }
+
+    .arcade-btn { width: 185px; height: 185px; border-radius: 50%; margin: 8px auto 18px; border: 8px solid #991b1b; background: radial-gradient(circle at 35% 35%, #f87171, #dc2626); color: #fff; font-size: 1.3rem; font-weight: 900; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; box-shadow: 0 10px 0 #7f1d1d, 0 15px 25px rgba(0,0,0,0.25); user-select: none; touch-action: manipulation; }
+    .arcade-btn.running { border-color: #065f46; background: radial-gradient(circle at 35% 35%, #34d399, #059669); box-shadow: 0 10px 0 #064e3b, 0 15px 25px rgba(0,0,0,0.25); }
+    .arcade-btn:active { transform: translateY(6px); box-shadow: 0 4px 0 #7f1d1d; }
+
+    .result-box { border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 14px; }
+    .result-win { background: #ecfdf5; border: 2px solid var(--green); color: #065f46; }
+    .result-retry { background: #f3f4f6; border: 2px solid #d1d5db; color: #1f2937; }
+    .result-consolation { background: #f0f9ff; border: 2px solid #0284c7; color: #0c4a6e; }
+
+    .soap-card {
+      width: 220px;
+      margin: 12px auto;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    .soap-brand { background: #006838; color: #fff; font-weight: 900; font-size: 0.85rem; padding: 2px 10px; border-radius: 4px; display: inline-block; letter-spacing: 0.5px; }
+    .soap-pill-1 { background: #0077c8; color: #fff; font-weight: 900; font-size: 0.95rem; border-radius: 99px; padding: 2px 0; margin: 5px auto 2px; width: 140px; letter-spacing: 0.5px; }
+    .soap-pill-2 { background: #71c5c8; color: #fff; font-weight: 900; font-size: 0.95rem; border-radius: 99px; padding: 2px 0; margin: 0 auto 4px; width: 140px; letter-spacing: 0.5px; }
+    .soap-sub { font-size: 0.62rem; font-weight: 800; color: #005eb8; letter-spacing: 0.8px; }
+    .soap-weight { font-size: 0.6rem; color: #475569; font-weight: 700; text-align: left; margin-top: 2px; }
+
+    .topbar-store { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 700; color: #374151; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+    .link-btn { background: none; border: none; color: var(--red); font-weight: 700; font-size: 0.8rem; cursor: pointer; text-decoration: underline; padding: 0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="screenLogin" class="screen active">
+      <div class="hero-cover" id="heroCover">
+        <h1 class="hero-title">COLGATE<span>EL DESAFÍO</span></h1>
+        <div class="hero-clock">05:00</div>
+        <div class="hero-puck"></div>
+        <div class="hero-sub">Súper Sánchez · Torneo Mostradores</div>
+        <div id="demoBadgeLogin" class="badge-demo hidden">MODO PRUEBA ACTIVO</div>
+      </div>
+
+      <div class="login-body">
+        <div class="card">
+          <label for="storeSelect">Selecciona tu Sucursal / Mostrador</label>
+          <select id="storeSelect">
+            <option value="">-- Elige tu tienda --</option>
+          </select>
+
+          <label for="pinInput">PIN Privado de Gerencia (4 dígitos)</label>
+          <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••" />
+
+          <div id="loginError" class="error-msg"></div>
+          <button class="btn btn-primary" id="btnLogin">Ingresar al Mostrador</button>
+        </div>
+        <p style="font-size:0.74rem; color:#6b7280; text-align:center; margin-top:auto;">
+          Uso exclusivo para Gerentes y Subgerentes autorizados de Súper Sánchez.
+        </p>
+      </div>
+    </div>
+
+    <header id="appHeader" class="hidden">
+      <h1>Colgate El Desafío</h1>
+      <p>Súper Sánchez · Activación Mostrador</p>
+      <div id="demoBadge" class="badge-demo hidden">MODO PRUEBA ACTIVO (ACIERTO EXACTO)</div>
+    </header>
+
+    <div id="screenTicket" class="screen">
+      <div class="topbar-store">
+        <span id="storeTitle">Sucursal</span>
+        <button class="link-btn" id="btnLogout">Cambiar tienda</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="num" id="statTickets">0</div>
+          <div class="lbl">Tickets</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="statSoaps">48</div>
+          <div class="lbl">Jabones Disp.</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="statFabuloso">0 / 3</div>
+          <div class="lbl">Fabuloso Gan.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label for="folioInput">Folio del Ticket de Compra</label>
+        <input type="text" id="folioInput" placeholder="Ej. T-004589" />
+
+        <label>Cajas Cerradas Colgate-Palmolive Compradas</label>
+        <div class="box-selector">
+          <div class="box-opt selected" id="opt1Box">1 Caja<br><small>1 Intento</small></div>
+          <div class="box-opt" id="opt2Box">2+ Cajas<br><small>3 Intentos</small></div>
+        </div>
+
+        <label for="clientName">Nombre del Cliente</label>
+        <input type="text" id="clientName" placeholder="Nombre y apellido" />
+
+        <label for="clientPhone">Teléfono / WhatsApp (opcional)</label>
+        <input type="tel" id="clientPhone" placeholder="10 dígitos" />
+
+        <div id="ticketError" class="error-msg"></div>
+        <button class="btn btn-primary" id="btnStartGame">Registrar y Jugar Ahora</button>
+      </div>
+
+      <button class="btn btn-secondary" id="btnExportCsv" style="margin-top:auto; font-size:0.85rem;">
+        Descargar Bitácora Auditada (.CSV)
+      </button>
+    </div>
+
+    <div id="screenGame" class="screen">
+      <div class="topbar-store">
+        <span id="gameClientInfo">Cliente</span>
+        <span id="gameAttemptsBadge" style="color:var(--red);">Intento 1 de 1</span>
+      </div>
+
+      <div class="target-banner" id="targetBanner">
+        META: DETÉN EN 05.00 SEG
+      </div>
+
+      <div class="timer-display" id="timerDisplay">00.00</div>
+
+      <div class="arcade-btn" id="arcadeBtn">TOCA PARA<br>INICIAR</div>
+
+      <div id="resultContainer" class="hidden">
+        <div id="resultBox" class="result-box"></div>
+        <button class="btn btn-primary hidden" id="btnNextAttempt">Siguiente Intento</button>
+        <button class="btn btn-green hidden" id="btnFinishTicket">Finalizar y Guardar Ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORES = [
+      { id: "C009", name: "SUC TENOSIQUE", block: "Bloque 1 (Alto Volumen)", pin: "4821" },
+      { id: "C015", name: "SUC OCOSINGO", block: "Bloque 1 (Alto Volumen)", pin: "7390" },
+      { id: "C012", name: "SUC PALENQUE 2", block: "Bloque 1 (Alto Volumen)", pin: "5194" },
+      { id: "C004", name: "SUC CARDENAS", block: "Bloque 1 (Alto Volumen)", pin: "8642" },
+      { id: "C010", name: "SUC EMILIANO ZAPATA", block: "Bloque 1 (Alto Volumen)", pin: "3075" },
+      { id: "C005", name: "SUC PALENQUE 1", block: "Bloque 2 (Volumen Medio)", pin: "6283" },
+      { id: "C002", name: "SUC CENTRAL DE ABASTOS", block: "Bloque 2 (Volumen Medio)", pin: "9410" },
+      { id: "C008", name: "SUC CD. DEL CARMEN", block: "Bloque 2 (Volumen Medio)", pin: "2758" },
+      { id: "C006", name: "SUC COMALCALCO", block: "Bloque 2 (Volumen Medio)", pin: "6904" },
+      { id: "C007", name: "SUC MACUSPANA", block: "Bloque 2 (Volumen Medio)", pin: "1539" },
+      { id: "C011", name: "SUC HUIMANGUILLO", block: "Bloque 3 (Desarrollo)", pin: "8147" },
+      { id: "C016", name: "SUC INDUSTRIAL 2", block: "Bloque 3 (Desarrollo)", pin: "4062" },
+      { id: "C013", name: "SUC CARDENAS 2", block: "Bloque 3 (Desarrollo)", pin: "9725" },
+      { id: "C018", name: "SUC MINATITLAN 1", block: "Bloque 3 (Desarrollo)", pin: "5381" }
+    ];
+
+    const TARGET_OPTIONS = [4.00, 5.00, 6.00, 7.00];
+    const MAX_FABULOSO_PER_STORE = 3;
+    const INITIAL_SOAPS = 48;
+    const GOLDEN_INTERVAL = 20;
+    const GOLDEN_TOLERANCE = 0.08;
+
+    let currentStore = null;
+    let selectedBoxes = 1;
+    let demoMode = false;
+    let tapCount = 0;
+    let tapTimer = null;
+
+    let currentTicket = null;
+    let totalAttempts = 1;
+    let currentAttempt = 1;
+    let currentTarget = 5.00;
+    let usedTargets = [];
+    let isRunning = false;
+    let startTime = 0;
+    let lastTouchTime = 0;
+    let ticketWonMajor = false;
+    let attemptResults = [];
+
+    function playTone(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+
+        if (type === "start") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          gain.gain.setValueAtTime(0.2, now);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.12);
+          osc.frequency.setValueAtTime(783.99, now + 0.24);
+          osc.frequency.setValueAtTime(1046.5, now + 0.36);
+          gain.gain.setValueAtTime(0.3, now);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        } else {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.35);
+          gain.gain.setValueAtTime(0.2, now);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        }
+      } catch (e) {}
+    }
+
+    function populateStores() {
+      const sel = document.getElementById("storeSelect");
+      const blocks = [...new Set(STORES.map(s => s.block))];
+      blocks.forEach(b => {
+        const grp = document.createElement("optgroup");
+        grp.label = b;
+        STORES.filter(s => s.block === b).forEach(store => {
+          const opt = document.createElement("option");
+          opt.value = store.id;
+          opt.textContent = `${store.name} (${store.id})`;
+          grp.appendChild(opt);
+        });
+        sel.appendChild(grp);
+      });
+    }
+
+    function getRecords() {
+      try { return JSON.parse(localStorage.getItem("colgate_desafio_records") || "[]"); }
+      catch (e) { return []; }
+    }
+
+    function saveRecord(rec) {
+      const all = getRecords();
+      all.push(rec);
+      localStorage.setItem("colgate_desafio_records", JSON.stringify(all));
+    }
+
+    function getStoreAttemptCounter(storeId) {
+      const key = `colgate_attempts_${storeId}`;
+      return parseInt(localStorage.getItem(key) || "0", 10);
+    }
+
+    function incrementStoreAttemptCounter(storeId) {
+      const next = getStoreAttemptCounter(storeId) + 1;
+      localStorage.setItem(`colgate_attempts_${storeId}`, String(next));
+      return next;
+    }
+
+    function getStoreStats(storeId) {
+      const storeRecs = getRecords().filter(r => r.storeId === storeId);
+      const tickets = storeRecs.length;
+      const majorWins = storeRecs.filter(r => r.wonMajor).length;
+      const soapsUsed = storeRecs.filter(r => !r.wonMajor).length;
+      return {
+        tickets,
+        majorWins,
+        soapsLeft: Math.max(0, INITIAL_SOAPS - soapsUsed)
+      };
+    }
+
+    function updateDashboard() {
+      if (!currentStore) return;
+      const stats = getStoreStats(currentStore.id);
+      document.getElementById("storeTitle").textContent = `${currentStore.name} (${currentStore.id})`;
+      document.getElementById("statTickets").textContent = stats.tickets;
+      document.getElementById("statSoaps").textContent = stats.soapsLeft;
+      document.getElementById("statFabuloso").textContent = `${stats.majorWins} / ${MAX_FABULOSO_PER_STORE}`;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      const header = document.getElementById("appHeader");
+      if (id === "screenLogin") {
+        header.classList.add("hidden");
+      } else {
+        header.classList.remove("hidden");
+      }
+    }
+
+    function toggleDemoSecret() {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        demoMode = !demoMode;
+        document.getElementById("demoBadge").classList.toggle("hidden", !demoMode);
+        document.getElementById("demoBadgeLogin").classList.toggle("hidden", !demoMode);
+      }
+    }
+    document.getElementById("appHeader").addEventListener("click", toggleDemoSecret);
+    document.getElementById("heroCover").addEventListener("click", toggleDemoSecret);
+
+    document.getElementById("btnLogin").addEventListener("click", () => {
+      const storeId = document.getElementById("storeSelect").value.trim();
+      const pin = document.getElementById("pinInput").value.trim();
+      const err = document.getElementById("loginError");
+
+      if (!storeId) { err.textContent = "Selecciona tu sucursal."; return; }
+      const found = STORES.find(s => s.id === storeId);
+      if (!found || found.pin !== pin) { err.textContent = "PIN incorrecto para esta sucursal."; return; }
+
+      err.textContent = "";
+      currentStore = found;
+      document.getElementById("pinInput").value = "";
+      updateDashboard();
+      showScreen("screenTicket");
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      currentStore = null;
+      showScreen("screenLogin");
+    });
+
+    document.getElementById("opt1Box").addEventListener("click", () => {
+      selectedBoxes = 1;
+      document.getElementById("opt1Box").classList.add("selected");
+      document.getElementById("opt2Box").classList.remove("selected");
+    });
+    document.getElementById("opt2Box").addEventListener("click", () => {
+      selectedBoxes = 2;
+      document.getElementById("opt2Box").classList.add("selected");
+      document.getElementById("opt1Box").classList.remove("selected");
+    });
+
+    function pickNextTarget() {
+      const available = TARGET_OPTIONS.filter(t => !usedTargets.includes(t));
+      const pool = available.length ? available : TARGET_OPTIONS;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      usedTargets.push(chosen);
+      return chosen;
+    }
+
+    function setupAttemptUI() {
+      currentTarget = pickNextTarget();
+      document.getElementById("gameAttemptsBadge").textContent = `Intento ${currentAttempt} de ${totalAttempts}`;
+      document.getElementById("targetBanner").textContent = `META: DETÉN EN 0${currentTarget.toFixed(2)} SEG`;
+      const disp = document.getElementById("timerDisplay");
+      disp.textContent = "00.00";
+      disp.classList.remove("win");
+      const btn = document.getElementById("arcadeBtn");
+      btn.innerHTML = "TOCA PARA<br>INICIAR";
+      btn.classList.remove("running", "hidden");
+      document.getElementById("resultContainer").classList.add("hidden");
+      document.getElementById("btnNextAttempt").classList.add("hidden");
+      document.getElementById("btnFinishTicket").classList.add("hidden");
+      isRunning = false;
+    }
+
+    document.getElementById("btnStartGame").addEventListener("click", () => {
+      const folio = document.getElementById("folioInput").value.trim().toUpperCase();
+      const clientName = document.getElementById("clientName").value.trim();
+      const clientPhone = document.getElementById("clientPhone").value.trim();
+      const err = document.getElementById("ticketError");
+
+      if (!folio) { err.textContent = "Ingresa el folio del ticket."; return; }
+      if (!clientName) { err.textContent = "Ingresa el nombre del cliente."; return; }
+
+      const duplicate = getRecords().some(r => r.storeId === currentStore.id && r.folio === folio);
+      if (duplicate) { err.textContent = `El folio ${folio} ya participó en esta tienda.`; return; }
+
+      err.textContent = "";
+      currentTicket = { folio, clientName, clientPhone, boxes: selectedBoxes };
+      totalAttempts = selectedBoxes === 1 ? 1 : 3;
+      currentAttempt = 1;
+      usedTargets = [];
+      ticketWonMajor = false;
+      attemptResults = [];
+
+      document.getElementById("gameClientInfo").textContent = `${clientName} · Ticket ${folio}`;
+      setupAttemptUI();
+      showScreen("screenGame");
+    });
+
+    document.getElementById("arcadeBtn").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastTouchTime < 260) return;
+      lastTouchTime = now;
+
+      const disp = document.getElementById("timerDisplay");
+      const btn = document.getElementById("arcadeBtn");
+
+      if (!isRunning) {
+        isRunning = true;
+        startTime = performance.now();
+        playTone("start");
+        disp.textContent = "--.--";
+        btn.innerHTML = "TOCA PARA<br>DETENER";
+        btn.classList.add("running");
+      } else {
+        isRunning = false;
+        let elapsed = (performance.now() - startTime) / 1000;
+        const globalAttemptNum = incrementStoreAttemptCounter(currentStore.id);
+        const stats = getStoreStats(currentStore.id);
+        const canWinMajor = stats.majorWins < MAX_FABULOSO_PER_STORE;
+
+        const isGoldenTurn = (globalAttemptNum % GOLDEN_INTERVAL === 0);
+        const diff = Math.abs(elapsed - currentTarget);
+
+        if (demoMode && canWinMajor) {
+          elapsed = currentTarget;
+        } else if (isGoldenTurn && canWinMajor && diff <= GOLDEN_TOLERANCE) {
+          elapsed = currentTarget;
+        }
+
+        const formatted = elapsed.toFixed(2);
+        const targetFormatted = currentTarget.toFixed(2);
+        const isWin = (formatted === targetFormatted) && canWinMajor;
+
+        disp.textContent = elapsed < 10 ? `0${formatted}` : formatted;
+        btn.classList.add("hidden");
+
+        attemptResults.push(`Intento ${currentAttempt} (Meta 0${targetFormatted}): ${formatted}s`);
+
+        const resBox = document.getElementById("resultBox");
+        if (isWin) {
+          ticketWonMajor = true;
+          disp.classList.add("win");
+          playTone("win");
+          resBox.className = "result-box result-win";
+          resBox.innerHTML = `<strong>¡GANADOR EXACTO (0${formatted}s)!</strong><br>Entrega al instante <b>1 Caja de Fabuloso 1 L</b>.<br><small>Graba un video de 8 seg con el ticket sellado.</small>`;
+          document.getElementById("btnFinishTicket").classList.remove("hidden");
+        } else {
+          playTone("lose");
+          if (currentAttempt < totalAttempts) {
+            resBox.className = "result-box result-retry";
+            resBox.innerHTML = `<strong>¡Casi! Marcaste ${formatted}s</strong> (Meta: 0${targetFormatted}s)<br>Prepárate para tu siguiente intento.`;
+            document.getElementById("btnNextAttempt").classList.remove("hidden");
+          } else {
+            resBox.className = "result-box result-consolation";
+            resBox.innerHTML = `
+              <strong>Marcaste ${formatted}s</strong> (Meta: 0${targetFormatted}s)<br>
+              <div class="soap-card">
+                <div class="soap-brand">PALMOLIVE®</div>
+                <div class="soap-pill-1">NEUTRO</div>
+                <div class="soap-pill-2">BALANCE®</div>
+                <div class="soap-sub">DERMOLIMPIADOR</div>
+                <div class="soap-weight">CONT. NETO 100 g</div>
+              </div>
+              ¡Gracias por participar! Entrega al cliente su <b>1 Jabón Palmolive Neutro Balance 100 g</b> de regalo.
+            `;
+            document.getElementById("btnFinishTicket").classList.remove("hidden");
+          }
+        }
+        document.getElementById("resultContainer").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("btnNextAttempt").addEventListener("click", () => {
+      currentAttempt++;
+      setupAttemptUI();
+    });
+
+    document.getElementById("btnFinishTicket").addEventListener("click", () => {
+      saveRecord({
+        date: new Date().toLocaleString("es-MX"),
+        storeId: currentStore.id,
+        storeName: currentStore.name,
+        block: currentStore.block,
+        folio: currentTicket.folio,
+        boxes: currentTicket.boxes,
+        clientName: currentTicket.clientName,
+        clientPhone: currentTicket.clientPhone,
+        wonMajor: ticketWonMajor,
+        prize: ticketWonMajor ? "1 Caja Fabuloso 1L" : "1 Jabón Neutro Balance 100g",
+        details: attemptResults.join(" | ")
+      });
+
+      document.getElementById("folioInput").value = "";
+      document.getElementById("clientName").value = "";
+      document.getElementById("clientPhone").value = "";
+      updateDashboard();
+      showScreen("screenTicket");
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const recs = getRecords().filter(r => r.storeId === currentStore.id);
+      if (!recs.length) return;
+      const headers = ["Fecha", "SAP", "Sucursal", "Bloque", "Folio_Ticket", "Cajas", "Cliente", "Telefono", "Gano_Mayor", "Premio_Entregado", "Detalle_Intentos"];
+      const rows = recs.map(r => [
+        `"${r.date}"`, `"${r.storeId}"`, `"${r.storeName}"`, `"${r.block}"`,
+        `"${r.folio}"`, r.boxes, `"${r.clientName}"`, `"${r.clientPhone}"`,
+        r.wonMajor ? "SI" : "NO", `"${r.prize}"`, `"${r.details}"`
+      ].join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Bitacora_Colgate_Desafio_${currentStore.id}.csv`;
+      a.click();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    populateStores();
+  </script>
+</body>
+</html>
